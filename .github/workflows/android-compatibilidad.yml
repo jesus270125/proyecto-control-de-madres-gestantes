@@ -25,15 +25,15 @@ jobs:
           cache: true
       - name: Preparar aplicación de prueba independiente
         run: |
-          sed -i 's/applicationId = "com.example.control_gestantes"/applicationId = "com.example.control_gestantes.preview"/' android/app/build.gradle.kts
-          grep -q 'applicationId = "com.example.control_gestantes.preview"' android/app/build.gradle.kts
+          sed -i 's/applicationId = "com.example.control_gestantes"/applicationId = "com.example.control_gestantes.preview02"/' android/app/build.gradle.kts
+          grep -q 'applicationId = "com.example.control_gestantes.preview02"' android/app/build.gradle.kts
           echo 'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G' >> android/gradle.properties
           flutter pub get
       - name: Probar y compilar
         shell: bash
         run: |
           set -o pipefail
-          flutter test --no-pub 2>&1 | tee "$RUNNER_TEMP/compat-test.txt" || {
+          flutter test --no-pub --dart-define=EXPORT_LAYOUT=true 2>&1 | tee "$RUNNER_TEMP/compat-test.txt" || {
             while IFS= read -r line; do echo "::error::$line"; done < <(grep -A 8 -E 'Error:|EXCEPTION CAUGHT|StateError|overflowed|Expected:|Actual:' "$RUNNER_TEMP/compat-test.txt" | head -n 60)
             exit 1
           }
@@ -47,4 +47,12 @@ jobs:
           name: rimaykullayki-android-compatible-prueba
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          retention-days: 7
+      - name: Guardar capturas de revisión
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: pantallas-wawayki
+          path: mobile/build/revision-figma/*.png
+          if-no-files-found: ignore
           retention-days: 7

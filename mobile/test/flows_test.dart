@@ -1,13 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:control_gestantes/data/local_repository.dart';
 import 'package:control_gestantes/main.dart';
 import 'package:control_gestantes/screens/prenatal_screens.dart';
 import 'package:control_gestantes/screens/core_screens.dart';
+import 'package:control_gestantes/screens/support_screens.dart';
+import 'package:control_gestantes/design.dart';
+import 'package:control_gestantes/language.dart';
+import 'package:control_gestantes/quechua.dart';
 
-class FakeRepository implements LocalRepository {
+class FakeRepository implements LocalRepository, SettingsRepository {
   Profile? profile;
   final controls = <PrenatalControl>[];
+  final settings = <String, String>{};
+  @override
+  Future<String?> getSetting(String key) async => settings[key];
+  @override
+  Future<void> saveSetting(String key, String value) async {
+    settings[key] = value;
+  }
+
   @override
   Future<Profile?> getProfile() async => profile;
   @override
@@ -24,27 +37,140 @@ class FakeRepository implements LocalRepository {
 }
 
 void main() {
-  testWidgets('una señal comunicada lleva a una recomendación de atención', (tester) async {
+  testWidgets(
+    'Inicio da acceso al plan y la flecha vuelve a la pantalla de origen',
+    (tester) async {
+      final repo = FakeRepository()
+        ..profile = const Profile(
+          name: 'María',
+          community: 'Abancay',
+          registrant: 'Yo',
+          age: 26,
+        );
+      await tester.pumpWidget(GestantesApp(repository: repo));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Mi plan de parto'));
+      await tester.tap(find.text('Mi plan de parto'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BirthPlanScreen), findsOneWidget);
+      await tester.tap(find.text('Cómo trasladarme'));
+      await tester.pumpAndSettle();
+      expect(find.text('Transporte principal'), findsOneWidget);
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hola, María'), findsOneWidget);
+    },
+  );
+
+  testWidgets('el idioma guardado se aplica al iniciar', (tester) async {
+    addTearDown(() => useQuechua.value = false);
+    final repo = FakeRepository()..settings['language'] = 'qve';
+    await tester.pumpWidget(GestantesApp(repository: repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Allin hamusqayki'), findsOneWidget);
+    await tester.tap(find.text('Kastilla simi'));
+    await tester.pumpAndSettle();
+    expect(repo.settings['language'], 'es');
+    expect(find.text('Bienvenida'), findsOneWidget);
+  });
+
+  testWidgets('la barra lee también el texto debajo del área visible', (
+    tester,
+  ) async {
+    final read = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('flutter_tts');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'speak') read.add(call.arguments as String);
+      return 1;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ReadingScaffold(
+          appBar: BrandBar(),
+          body: ScreenList(
+            children: [
+              AppText('Primera sección'),
+              SizedBox(height: 800),
+              AppText('Última sección'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Leer pantalla'));
+    await tester.pumpAndSettle();
+    expect(read, ['Primera sección', 'Última sección']);
+  });
+
+  test('cada texto traducido tiene su audio incluido', () async {
+    for (final text in quechuaCatalog.values.toSet()) {
+      final id = quechuaAudioKey(text)!;
+      final asset = await rootBundle.load('assets/quechua/$id.mp3');
+      expect(asset.lengthInBytes, greaterThan(500), reason: text);
+    }
+  });
+
+  testWidgets('una señal comunicada lleva a una recomendación de atención', (
+    tester,
+  ) async {
     final repo = FakeRepository();
     await tester.pumpWidget(MaterialApp(home: AlertScreen(repository: repo)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sí'));
-    await tester.pumpAndSettle();
-    for (var i = 0; i < 5; i++) {
-      await tester.tap(find.text('No'));
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.text(i == 2 ? 'Sí' : 'No'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(i == 5 ? 'Ver resultado' : 'Siguiente →'));
       await tester.pumpAndSettle();
     }
-    await tester.scrollUntilVisible(find.text('Qué hacer'), 200, scrollable: find.descendant(of: find.byType(AlertResultScreen), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(
+      find.text('Qué hacer'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(AlertResultScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.textContaining('Señal de alarma'), findsOneWidget);
     await tester.tap(find.text('Qué hacer'));
     await tester.pumpAndSettle();
     expect(find.text('Busca atención inmediatamente'), findsOneWidget);
   });
-  testWidgets('la fecha probable se calcula desde la última regla', (tester) async {
+  testWidgets('la fecha probable se calcula desde la última regla', (
+    tester,
+  ) async {
     final repo = FakeRepository();
-    await tester.pumpWidget(MaterialApp(home: ProfileScreen(repository: repo, initial: Profile(name: 'Prueba', community: 'Abancay', registrant: 'Yo', age: 24, lastPeriod: DateTime(2026, 1, 1)))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          repository: repo,
+          initial: Profile(
+            name: 'Prueba',
+            community: 'Abancay',
+            registrant: 'Yo',
+            age: 24,
+            lastPeriod: DateTime(2026, 1, 1),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.textContaining('Fecha probable de parto'), 200, scrollable: find.descendant(of: find.byType(ProfileScreen), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(
+      find.textContaining('Fecha probable de parto'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ProfileScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.textContaining('08/10/2026'), findsOneWidget);
   });
   testWidgets(
@@ -71,9 +197,18 @@ void main() {
       expect(find.text('Hola, Persona'), findsOneWidget);
       await tester.ensureVisible(find.text('Mis controles'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mis controles')); 
+      await tester.tap(find.text('Mis controles'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Registrar control'), 200, scrollable: find.descendant(of: find.byType(ControlsScreen), matching: find.byType(Scrollable)).first);
+      await tester.scrollUntilVisible(
+        find.text('Registrar control'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ControlsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Registrar control'));
       await tester.pumpAndSettle();
@@ -98,7 +233,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Guardar'),
         200,
-        scrollable: find.descendant(of: find.byType(ControlFormScreen), matching: find.byType(Scrollable)).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(ControlFormScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Guardar'));

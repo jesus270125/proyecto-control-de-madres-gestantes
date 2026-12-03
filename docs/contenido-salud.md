@@ -17,7 +17,8 @@ La fecha probable usa 280 días desde la última menstruación, como aproximaci�
 ## Pendiente antes de uso real
 
 - Validación clínica del cuestionario, todas las recomendaciones, el cálculo de edad gestacional y la fecha probable de parto; el cuestionario no diagnostica ni descarta complicaciones.
-- Traducción y grabaciones en la variante de quechua pertinente. La voz actual utiliza el motor en español instalado en el dispositivo y puede no estar disponible sin conexión.
+- Revisar la traducción y pronunciación con hablantes de Abancay. La interfaz cuenta con un catálogo en runasimi basado en el quechua Collao, variante que la [Base de Datos Oficial de Pueblos Indígenas u Originarios](https://bdpi.cultura.gob.pe/pueblos/quechuas) sitúa en Abancay. Referencia para la terminología de salud: [Palabras clave para la atención en salud](https://cdn.www.gob.pe/uploads/document/file/322853/Palabras_clave_para_la_atenci%C3%B3n_en_salud__Quechua20190621-17253-16kczu5.pdf?v=1561140170).
+- Las frases del catálogo tienen audio sintético sin conexión generado con [Meta MMS-TTS para quechua de Apurímac oriental](https://huggingface.co/facebook/mms-tts-qve), de Vineel Pratap y colaboradores. El modelo se ofrece bajo [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) y se usa para esta prueba no comercial. Los datos libres, como nombres, se leen con la voz instalada en el dispositivo.
 - Verificar teléfonos y establecimientos locales. Los datos de ejemplo del diseño no se usan como datos reales.
 - Autenticación, recuperación de datos, sincronización con MySQL, permisos, auditoría, copias de seguridad y evaluación de seguridad y privacidad.
 - La app puede abrir el calendario del teléfono con una cita, pero la usuaria debe guardarla y configurar su aviso allí. Quedan pendientes pruebas de recordatorios, accesibilidad, dispositivos reales y validación visual completa frente a Figma.
