@@ -150,41 +150,51 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final item in [
-                        ('023fd', '1\nRegístrate'),
-                        ('d4cce', '2\nTus controles'),
-                        ('dad00', '3\nPide ayuda'),
-                      ])
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: RoundedCard(
-                              child: SizedBox(
-                                height: 120,
-                                child: Column(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 32,
-                                      backgroundColor: cream,
-                                      child: art(item.$1, size: 36),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    AppText(
-                                      item.$2,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final item in [
+                          ('023fd', '1\nRegístrate'),
+                          ('d4cce', '2\nTus controles'),
+                          ('dad00', '3\nPide ayuda'),
+                        ])
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: RoundedCard(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 6,
+                                ),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 120,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 32,
+                                        backgroundColor: cream,
+                                        child: art(item.$1, size: 36),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 8),
+                                      AppText(
+                                        item.$2,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                   PrimaryButton('Empezar →', onPressed: start),
@@ -690,9 +700,10 @@ class _HomeShellState extends State<HomeShell> {
   Widget homeTile(String id, String title, VoidCallback onTap) => RoundedCard(
     color: rose,
     onTap: onTap,
-    child: SizedBox(
-      height: 68,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 64),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           art(id, size: 30),

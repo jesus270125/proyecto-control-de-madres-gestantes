@@ -84,6 +84,7 @@ void main() {
       '22-ajustes': () => SettingsScreen(repository: repo),
       '23-ayuda': () => HelpScreen(repository: repo),
     };
+    final problems = <String>[];
     for (final language in ['es', 'qve']) {
       useQuechua.value = language == 'qve';
       for (final entry in screens.entries) {
@@ -103,11 +104,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '$language / ${entry.key}',
-        );
+        final exception = tester.takeException();
+        if (exception != null) {
+          problems.add('$language / ${entry.key}: $exception');
+          continue;
+        }
         if (language == 'es' && const bool.fromEnvironment('EXPORT_LAYOUT')) {
           final boundary =
               frame.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -124,5 +125,6 @@ void main() {
         }
       }
     }
+    expect(problems, isEmpty);
   });
 }

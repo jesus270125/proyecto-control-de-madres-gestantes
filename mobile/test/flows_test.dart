@@ -83,11 +83,17 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     const channel = MethodChannel('flutter_tts');
+    const audio = MethodChannel('rimaykullayki/quechua');
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'speak') read.add(call.arguments as String);
+      if (call.method == 'speak') {
+        final args = call.arguments;
+        read.add(args is String ? args : args['text'] as String);
+      }
       return 1;
     });
+    messenger.setMockMethodCallHandler(audio, (call) async => null);
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    addTearDown(() => messenger.setMockMethodCallHandler(audio, null));
     await tester.pumpWidget(
       const MaterialApp(
         home: ReadingScaffold(
@@ -122,7 +128,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: AlertScreen(repository: repo)));
     await tester.pumpAndSettle();
     for (var i = 0; i < 6; i++) {
-      await tester.tap(find.text(i == 2 ? 'Sí' : 'No'));
+      final answer = find.text(i == 2 ? 'Sí' : 'No');
+      await tester.ensureVisible(answer);
+      await tester.pumpAndSettle();
+      await tester.tap(answer);
       await tester.pumpAndSettle();
       await tester.tap(find.text(i == 5 ? 'Ver resultado' : 'Siguiente →'));
       await tester.pumpAndSettle();
