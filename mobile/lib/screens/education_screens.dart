@@ -1014,12 +1014,16 @@ class DangerSignsScreen extends StatelessWidget {
                               child: RoundedCard(
                                 padding: const EdgeInsets.all(12),
                                 child: ConstrainedBox(
-                                  constraints: const BoxConstraints(minHeight: 112),
+                                  constraints: const BoxConstraints(
+                                    minHeight: 112,
+                                  ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           art(sign.$1, size: 30),
                                           ListenButton(sign.$2),
@@ -1027,7 +1031,9 @@ class DangerSignsScreen extends StatelessWidget {
                                       ),
                                       AppText(
                                         sign.$2,
-                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ],
                                   ),

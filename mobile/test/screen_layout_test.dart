@@ -101,7 +101,9 @@ void main() {
               '07-encuesta',
               '08-resultados',
               '10-alarma',
+              '16-senales',
               '18-plan',
+              '22-ajustes',
             }.contains(entry.key)) {
           continue;
         }

@@ -898,11 +898,14 @@ class SettingsScreen extends StatelessWidget {
                 builder: (context, scale, _) => Row(
                   children: [
                     IconButton.outlined(
-                      tooltip: tr(context, 'Reducir letra'),
+                      tooltip: inQuechua(context)
+                          ? 'Qillqata uchuychay'
+                          : 'Reducir letra',
                       icon: const Icon(Icons.remove),
                       onPressed: scale <= minTextScale
                           ? null
-                          : () => _saveTextScale(((scale * 10).round() - 1) / 10),
+                          : () =>
+                                _saveTextScale(((scale * 10).round() - 1) / 10),
                     ),
                     Expanded(
                       child: Slider(
@@ -918,11 +921,14 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     IconButton.outlined(
-                      tooltip: tr(context, 'Aumentar letra'),
+                      tooltip: inQuechua(context)
+                          ? 'Qillqata hatunyachiy'
+                          : 'Aumentar letra',
                       icon: const Icon(Icons.add),
                       onPressed: scale >= maxTextScale
                           ? null
-                          : () => _saveTextScale(((scale * 10).round() + 1) / 10),
+                          : () =>
+                                _saveTextScale(((scale * 10).round() + 1) / 10),
                     ),
                   ],
                 ),

@@ -257,8 +257,6 @@ Ajustes|Allichay
 Configuración|Allichay
 Idioma|Simi
 Tamaño de letra|Qillqapa sayaynin
-Reducir letra|Qillqata uchuychay
-Aumentar letra|Qillqata hatunyachiy
 Volumen|Uyarinapa kallpan
 Modo sin conexión|Internet mana kasqampi
 Tus datos se guardan en este dispositivo.|Willakuyniykikuna kay telefonollapim waqaychasqa.
