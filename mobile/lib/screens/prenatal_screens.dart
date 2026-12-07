@@ -11,6 +11,7 @@ import '../data/local_repository.dart';
 import '../design.dart';
 import '../language.dart';
 import '../localized_pickers.dart';
+import 'appointment.dart';
 import 'core_screens.dart';
 import 'support_screens.dart';
 import 'mini_calendar.dart';
@@ -51,17 +52,27 @@ class _ControlsScreenState extends State<ControlsScreen> {
 
   Future<void> chooseDate([DateTime? selected]) async {
     final now = DateTime.now();
+    final lastDate = DateTime(now.year + 2, now.month, now.day);
     final d =
         selected ??
         await pickDate(
           context: context,
-          initialDate: nextDate != null && nextDate!.isAfter(now)
+          initialDate:
+              nextDate != null &&
+                  nextDate!.isAfter(now) &&
+                  !nextDate!.isAfter(lastDate)
               ? nextDate!
               : now,
           firstDate: DateTime(now.year, now.month, now.day),
-          lastDate: DateTime(now.year + 2),
+          lastDate: lastDate,
         );
     if (d == null || !mounted) return;
+    if (DateUtils.dateOnly(d).isAfter(lastDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Elige una fecha más cercana.')),
+      );
+      return;
+    }
     final time = await pickTime(
       context: context,
       initialTime: const TimeOfDay(hour: 9, minute: 0),
@@ -74,7 +85,12 @@ class _ControlsScreenState extends State<ControlsScreen> {
         'next_control',
         value.toIso8601String(),
       );
-    if (mounted) setState(() => nextDate = value);
+    if (mounted) {
+      setState(() => nextDate = value);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Cita guardada en Wawayki.')),
+      );
+    }
   }
 
   Future<void> addCalendarReminder() async {
@@ -118,17 +134,61 @@ class _ControlsScreenState extends State<ControlsScreen> {
         if (!snapshot.hasData)
           return const Center(child: CircularProgressIndicator());
         final list = snapshot.data!;
+        final date = nextDate;
+        final status = date == null
+            ? null
+            : appointmentStatus(date, list, DateTime.now());
         return ScreenList(
           padding: const EdgeInsets.all(16),
           children: [
             const SectionTitle('Mis controles'),
+            const SizedBox(height: 16),
+            AppointmentCard(
+              date: date,
+              controls: list,
+              onOpen: () => chooseDate(),
+            ),
+            const SizedBox(height: 8),
+            PrimaryButton(
+              status == AppointmentStatus.past
+                  ? 'Reprogramar cita'
+                  : 'Elegir fecha',
+              secondary: true,
+              onPressed: () => chooseDate(),
+            ),
+            if (status == AppointmentStatus.scheduled) ...[
+              TextButton.icon(
+                onPressed: addCalendarReminder,
+                icon: const Icon(Icons.event_available_outlined),
+                label: const AppText('Agregar al calendario del teléfono'),
+              ),
+              const AppText(
+                'Para recibir un recordatorio, guarda el evento y activa el aviso en tu calendario.',
+              ),
+            ],
+            const SizedBox(height: 8),
+            PrimaryButton(
+              'Registrar control',
+              onPressed: add,
+              icon: const Icon(Icons.add),
+            ),
+            const SizedBox(height: 8),
+            PrimaryButton(
+              'Carné prenatal digital',
+              secondary: true,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PrenatalCardScreen(controls: list),
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             MiniCalendar(
               next: nextDate,
               controls: list,
               onSelect: (date) => chooseDate(date),
             ),
-            const SizedBox(height: 16),
             const SizedBox(height: 16),
             const AppText(
               'Historial de controles',
@@ -165,48 +225,6 @@ class _ControlsScreenState extends State<ControlsScreen> {
                   ),
                 ),
               ),
-            RoundedCard(
-              color: rose,
-              onTap: () => chooseDate(),
-              child: Row(
-                children: [
-                  art('1f426'),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppText(
-                      nextDate == null
-                          ? 'Próximo control:\nToca para agregar una fecha'
-                          : 'Próximo control:\n${dateLabel(nextDate!)} · ${TimeOfDay.fromDateTime(nextDate!).format(context)}',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  const Icon(Icons.edit_outlined, color: wine),
-                ],
-              ),
-            ),
-            if (nextDate != null)
-              TextButton.icon(
-                onPressed: addCalendarReminder,
-                icon: const Icon(Icons.event_available_outlined),
-                label: const AppText('Agregar al calendario del teléfono'),
-              ),
-            const SizedBox(height: 8),
-            PrimaryButton(
-              'Registrar control',
-              onPressed: add,
-              icon: const Icon(Icons.add),
-            ),
-            const SizedBox(height: 8),
-            PrimaryButton(
-              'Carné prenatal digital',
-              secondary: true,
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PrenatalCardScreen(controls: list),
-                ),
-              ),
-            ),
             const SizedBox(height: 8),
             const AppText(
               'La fecha de la cita se guarda en este teléfono. Confírmala con tu establecimiento.',
@@ -392,7 +410,10 @@ class _ControlFormScreenState extends State<ControlFormScreen> {
 class PrenatalCardScreen extends StatelessWidget {
   const PrenatalCardScreen({super.key, required this.controls});
   final List<PrenatalControl> controls;
-  Future<Uint8List> pdf(BuildContext context) async {
+  Future<Uint8List> pdf(
+    BuildContext context,
+    List<PrenatalControl> entries,
+  ) async {
     final title = tr(context, 'Carné prenatal digital');
     final guidance = tr(
       context,
@@ -415,7 +436,7 @@ class PrenatalCardScreen extends StatelessWidget {
           pw.SizedBox(height: 12),
           pw.TableHelper.fromTextArray(
             headers: headers,
-            data: controls
+            data: entries
                 .map(
                   (c) => [
                     dateLabel(c.date),
@@ -432,10 +453,13 @@ class PrenatalCardScreen extends StatelessWidget {
     return doc.save();
   }
 
-  Future<void> share(BuildContext context) async {
+  Future<void> share(
+    BuildContext context,
+    List<PrenatalControl> entries,
+  ) async {
     try {
       final message = tr(context, 'Mi carné prenatal');
-      final bytes = await pdf(context);
+      final bytes = await pdf(context, entries);
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/carne-prenatal.pdf');
       await f.writeAsBytes(bytes);
@@ -452,8 +476,9 @@ class PrenatalCardScreen extends StatelessWidget {
 
   Future<void> download(BuildContext context) async {
     try {
-      final saved = await const MethodChannel('rimaykullayki/files')
-          .invokeMethod<bool>('savePdf', {'bytes': await pdf(context)});
+      final saved = await const MethodChannel(
+        'rimaykullayki/files',
+      ).invokeMethod<bool>('savePdf', {'bytes': await pdf(context, controls)});
       if (context.mounted && saved == true)
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: AppText('Carné guardado.')));
@@ -478,45 +503,58 @@ class PrenatalCardScreen extends StatelessWidget {
               children: [
                 const SectionTitle('Carné prenatal digital'),
                 const SizedBox(height: 16),
-                RoundedCard(
-                  padding: EdgeInsets.zero,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Table(
-                      defaultVerticalAlignment:
-                          TableCellVerticalAlignment.middle,
-                      columnWidths: const {
-                        0: FlexColumnWidth(1.08),
-                        1: FlexColumnWidth(.72),
-                        2: FlexColumnWidth(.94),
-                        3: FlexColumnWidth(1.28),
-                      },
-                      border: const TableBorder(
-                        horizontalInside: BorderSide(color: rose),
-                      ),
-                      children: [
-                        const TableRow(
-                          decoration: BoxDecoration(color: rose),
-                          children: [
-                            Cell('Fecha', heading: true),
-                            Cell('Peso\n(kg)', heading: true),
-                            Cell('Presión\n(mmHg)', heading: true),
-                            Cell('Hemoglobina\n(g/dL)', heading: true),
-                          ],
+                if (MediaQuery.textScalerOf(context).scale(14) >= 20) ...[
+                  for (final control in controls)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: ControlDetails(control: control),
+                    ),
+                ] else
+                  RoundedCard(
+                    padding: EdgeInsets.zero,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Table(
+                        defaultVerticalAlignment:
+                            TableCellVerticalAlignment.middle,
+                        columnWidths: const {
+                          0: FlexColumnWidth(1.08),
+                          1: FlexColumnWidth(.72),
+                          2: FlexColumnWidth(.94),
+                          3: FlexColumnWidth(1.28),
+                        },
+                        border: const TableBorder(
+                          horizontalInside: BorderSide(color: rose),
                         ),
-                        for (final c in controls)
-                          TableRow(
+                        children: [
+                          const TableRow(
+                            decoration: BoxDecoration(color: rose),
                             children: [
-                              Cell(dateLabel(c.date)),
-                              Cell('${c.weight}'),
-                              Cell('${c.systolic}/${c.diastolic}'),
-                              Cell('${c.hemoglobin}'),
+                              Cell('Fecha', heading: true),
+                              Cell('Peso\n(kg)', heading: true),
+                              Cell('Presión\n(mmHg)', heading: true),
+                              Cell('Hemoglobina\n(g/dL)', heading: true),
                             ],
                           ),
-                      ],
+                          for (final c in controls)
+                            TableRow(
+                              children: [
+                                Cell(dateLabel(c.date), readLabel: 'Fecha'),
+                                Cell('${c.weight}', readLabel: 'Peso (kg)'),
+                                Cell(
+                                  '${c.systolic}/${c.diastolic}',
+                                  readLabel: 'Presión arterial (mmHg)',
+                                ),
+                                Cell(
+                                  '${c.hemoglobin}',
+                                  readLabel: 'Hemoglobina (g/dL)',
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 if (controls.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
@@ -538,7 +576,16 @@ class PrenatalCardScreen extends StatelessWidget {
                 PrimaryButton(
                   'Compartir',
                   secondary: true,
-                  onPressed: controls.isEmpty ? null : () => share(context),
+                  onPressed: controls.isEmpty
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => CardSharePreview(
+                              controls: controls,
+                              onShare: share,
+                            ),
+                          ),
+                        ),
                   icon: const Icon(Icons.share_outlined),
                 ),
               ],
@@ -550,23 +597,146 @@ class PrenatalCardScreen extends StatelessWidget {
   );
 }
 
+class ControlDetails extends StatelessWidget {
+  const ControlDetails({super.key, required this.control});
+  final PrenatalControl control;
+
+  @override
+  Widget build(BuildContext context) => RoundedCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (label, value) in [
+          ('Fecha', dateLabel(control.date)),
+          ('Peso (kg)', '${control.weight}'),
+          (
+            'Presión arterial (mmHg)',
+            '${control.systolic}/${control.diastolic}',
+          ),
+          ('Hemoglobina (g/dL)', '${control.hemoglobin}'),
+        ])
+          ReadAs(
+            phrases: [tr(context, label), value],
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: AppText('${tr(context, label)}: $value'),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class CardSharePreview extends StatefulWidget {
+  const CardSharePreview({
+    super.key,
+    required this.controls,
+    required this.onShare,
+  });
+  final List<PrenatalControl> controls;
+  final Future<void> Function(BuildContext, List<PrenatalControl>) onShare;
+
+  @override
+  State<CardSharePreview> createState() => _CardSharePreviewState();
+}
+
+class _CardSharePreviewState extends State<CardSharePreview> {
+  bool all = false;
+  bool sharing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [...widget.controls]
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final entries = all ? sorted : sorted.take(3).toList();
+    return ReadingScaffold(
+      appBar: const BrandBar(),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ScreenList(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const SectionTitle('Revisar antes de compartir'),
+                  const SizedBox(height: 12),
+                  const AppText(
+                    'El PDF incluye las fechas y las mediciones que ves aquí.',
+                  ),
+                  if (sorted.length > 3)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const AppText('Incluir todos los controles'),
+                      subtitle: const AppText(
+                        'Si está desactivado, se incluyen los tres más recientes.',
+                      ),
+                      value: all,
+                      onChanged: sharing
+                          ? null
+                          : (value) => setState(() => all = value),
+                    ),
+                  if (entries.isNotEmpty)
+                    AppText(
+                      '${tr(context, 'Periodo')} · ${dateLabel(entries.last.date)} – ${dateLabel(entries.first.date)}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  const SizedBox(height: 8),
+                  for (final entry in entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: ControlDetails(control: entry),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: PrimaryButton(
+                'Compartir PDF',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: entries.isEmpty || sharing
+                    ? null
+                    : () async {
+                        setState(() => sharing = true);
+                        try {
+                          await widget.onShare(context, entries);
+                        } finally {
+                          if (mounted) setState(() => sharing = false);
+                        }
+                      },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class Cell extends StatelessWidget {
-  const Cell(this.value, {super.key, this.heading = false});
+  const Cell(this.value, {super.key, this.heading = false, this.readLabel});
+  final String? readLabel;
   final String value;
   final bool heading;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(minHeight: heading ? 72 : 88),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
-      child: Center(
-        child: AppText(
-          value,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: heading ? 12 : 16,
-            fontWeight: heading ? FontWeight.w800 : FontWeight.w600,
+  Widget build(BuildContext context) => ReadAs(
+    phrases: [
+      if (readLabel != null) tr(context, readLabel!),
+      tr(context, value),
+    ],
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: heading ? 72 : 88),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
+        child: Center(
+          child: AppText(
+            value,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: heading ? 12 : 16,
+              fontWeight: heading ? FontWeight.w800 : FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -588,6 +758,7 @@ class AlertScreen extends StatefulWidget {
 
 class _AlertScreenState extends State<AlertScreen> {
   int index = 0;
+  final alarmKey = GlobalKey();
   final questions = const [
     '¿Tienes dolor de cabeza intenso o persistente?',
     '¿Tienes visión borrosa?',
@@ -638,6 +809,10 @@ class _AlertScreenState extends State<AlertScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               const SectionTitle('Cuestionario de síntomas'),
+              if (answers.contains(true)) ...[
+                const SizedBox(height: 12),
+                AlarmAdvice(key: alarmKey, repository: widget.repository),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -753,7 +928,19 @@ class _AlertScreenState extends State<AlertScreen> {
         height: 96,
         child: RoundedCard(
           color: selected ? wine : rose,
-          onTap: () => setState(() => answers[index] = value),
+          onTap: () {
+            final firstAlarm = value && !answers.contains(true);
+            setState(() => answers[index] = value);
+            if (firstAlarm)
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                final banner = alarmKey.currentContext;
+                if (banner != null)
+                  Scrollable.ensureVisible(
+                    banner,
+                    duration: const Duration(milliseconds: 180),
+                  );
+              });
+          },
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -773,6 +960,51 @@ class _AlertScreenState extends State<AlertScreen> {
           ),
         ),
       );
+}
+
+class AlarmAdvice extends StatelessWidget {
+  const AlarmAdvice({super.key, required this.repository});
+  final LocalRepository repository;
+
+  @override
+  Widget build(BuildContext context) => RoundedCard(
+    color: const Color(0xFFFFE1DE),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.warning_rounded, color: urgentRed, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: const AppText(
+                  'Señal de alarma: busca atención ahora.',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const AppText('Acude al establecimiento de salud más cercano.'),
+        const SizedBox(height: 8),
+        PrimaryButton(
+          'Qué hacer',
+          color: urgentRed,
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  AlertGuidanceScreen(hasDanger: true, repository: repository),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class AlertResultScreen extends StatelessWidget {
@@ -796,6 +1028,38 @@ class AlertResultScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             const SectionTitle('Estado de encuesta'),
+            const SizedBox(height: 16),
+            if (any)
+              AlarmAdvice(repository: repository)
+            else
+              RoundedCard(
+                color: const Color(0xFFFFF1C6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AppText(
+                      'No se reportaron señales en estas preguntas. La encuesta no descarta complicaciones.',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    PrimaryButton(
+                      'Qué hacer',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AlertGuidanceScreen(
+                            hasDanger: false,
+                            repository: repository,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 16),
             RoundedCard(
               padding: EdgeInsets.zero,
@@ -847,41 +1111,6 @@ class AlertResultScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            RoundedCard(
-              color: any ? const Color(0xFFFFE1DE) : const Color(0xFFFFF1C6),
-              child: Row(
-                children: [
-                  Icon(
-                    any ? Icons.warning_rounded : Icons.info_outline,
-                    color: any ? Colors.red.shade800 : Colors.orange.shade900,
-                    size: 36,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppText(
-                      any ? 'Señal de alarma: busca atención ahora.' : 'No se reportaron señales en estas preguntas. La encuesta no descarta complicaciones.',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            PrimaryButton(
-              'Qué hacer',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AlertGuidanceScreen(
-                    hasDanger: any,
-                    repository: repository,
-                  ),
-                ),
-              ),
-            ),
             const SizedBox(height: 10),
             const AppText('Orientación general, no es un diagnóstico médico.'),
           ],
@@ -914,9 +1143,7 @@ class AlertGuidanceScreen extends StatelessWidget {
                 const SectionTitle('Qué hacer'),
                 const SizedBox(height: 16),
                 RoundedCard(
-                  color: hasDanger
-                      ? const Color(0xFFE53935)
-                      : const Color(0xFFFFB600),
+                  color: hasDanger ? urgentRed : const Color(0xFFFFB600),
                   child: Row(
                     children: [
                       Icon(
@@ -963,6 +1190,10 @@ class AlertGuidanceScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (hasDanger) ...[
+                  const SizedBox(height: 12),
+                  const AbancayHospitalCard(),
+                ],
               ],
             ),
           ),
@@ -970,17 +1201,13 @@ class AlertGuidanceScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                PrimaryButton(
-                  hasDanger
+                ContactShortcut(
+                  repository: repository,
+                  keyName: hasDanger ? 'emergency_phone' : 'hospital_phone',
+                  callLabel: hasDanger
                       ? 'Emergencia: llamar'
                       : 'Llamar al establecimiento',
-                  color: hasDanger ? const Color(0xFFE53935) : null,
-                  onPressed: () => dialSetting(
-                    context,
-                    repository,
-                    hasDanger ? 'emergency_phone' : 'hospital_phone',
-                  ),
-                  icon: const Icon(Icons.call_outlined),
+                  color: hasDanger ? urgentRed : null,
                 ),
                 const SizedBox(height: 8),
                 PrimaryButton(

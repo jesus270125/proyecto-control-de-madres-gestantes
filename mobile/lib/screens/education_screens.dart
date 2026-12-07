@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/local_repository.dart';
 import '../design.dart';
@@ -68,6 +69,39 @@ class EducationScreen extends StatelessWidget {
           ),
           topic(
             context,
+            '3f54b',
+            'Preparación para el parto',
+            const LearningTopic(
+              title: 'Preparación para el parto',
+              icon: '3f54b',
+              message: 'Prepara tu plan con tu obstetra. Guarda cómo llegar, quién te acompaña y qué documentos llevar.',
+              source: 'https://www.gob.pe/33919-recomendaciones-para-una-maternidad-saludable',
+            ),
+          ),
+          topic(
+            context,
+            '922fa',
+            'Lactancia',
+            const LearningTopic(
+              title: 'Lactancia',
+              icon: '922fa',
+              message: 'Pide apoyo para iniciar la lactancia y para revisar el agarre de tu bebé. El MINSA recomienda leche materna exclusiva los primeros seis meses.',
+              source: 'https://www.gob.pe/25548-claves-para-una-lactancia-materna-exitosa',
+            ),
+          ),
+          topic(
+            context,
+            '50914',
+            'Cuidados después del parto',
+            const LearningTopic(
+              title: 'Cuidados después del parto',
+              icon: '50914',
+              message: 'Antes del alta, acuerda tu próximo control. Conoce las señales de alarma después del parto y dónde pedir ayuda.',
+              source: 'https://www.gob.pe/40175',
+            ),
+          ),
+          topic(
+            context,
             'c4ca9',
             'Señales de alarma',
             DangerSignsScreen(repository: repository),
@@ -107,6 +141,75 @@ class EducationScreen extends StatelessWidget {
           ),
         ),
       );
+}
+
+class LearningTopic extends StatelessWidget {
+  const LearningTopic({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.message,
+    required this.source,
+  });
+  final String title;
+  final String icon;
+  final String message;
+  final String source;
+
+  Future<void> openSource(BuildContext context) async {
+    try {
+      if (await launchUrl(
+        Uri.parse(source),
+        mode: LaunchMode.externalApplication,
+      ))
+        return;
+    } catch (_) {}
+    if (context.mounted)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('No se pudo abrir la fuente.')),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) => ReadingScaffold(
+    appBar: const BrandBar(),
+    bottomNavigationBar: const FigNavigation(selected: 0),
+    body: SafeArea(
+      child: ScreenList(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SectionTitle(title),
+          const SizedBox(height: 16),
+          RoundedCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(child: art(icon, size: 64)),
+                const SizedBox(height: 12),
+                AppText(message, style: const TextStyle(fontSize: 17)),
+                const SizedBox(height: 12),
+                PrimaryButton(
+                  'Escuchar',
+                  secondary: true,
+                  icon: const Icon(Icons.volume_up_outlined),
+                  onPressed: () => Voice.read(context, [
+                    tr(context, title),
+                    tr(context, message),
+                  ]),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          const AppText('Fuente: Ministerio de Salud del Perú.'),
+          TextButton(
+            onPressed: () => openSource(context),
+            child: const AppText('Ver fuente oficial'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class NutritionScreen extends StatefulWidget {
@@ -868,7 +971,7 @@ class DangerSignsScreen extends StatelessWidget {
                   child: SectionTitle('Señales de alarma'),
                 ),
                 const ColoredBox(
-                  color: Color(0xFFE53935),
+                  color: urgentRed,
                   child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Row(
@@ -941,7 +1044,7 @@ class DangerSignsScreen extends StatelessWidget {
               children: [
                 PrimaryButton(
                   'Llamar al establecimiento',
-                  color: const Color(0xFFE53935),
+                  color: urgentRed,
                   icon: const Icon(Icons.phone_in_talk_outlined),
                   onPressed: () =>
                       dialSetting(context, repository, 'hospital_phone'),

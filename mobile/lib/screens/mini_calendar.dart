@@ -95,9 +95,13 @@ class _MiniCalendarState extends State<MiniCalendar> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: leading + days,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              childAspectRatio: 1.45,
+              mainAxisExtent:
+                  48 +
+                  (MediaQuery.textScalerOf(context).scale(14) - 14)
+                      .clamp(0, 32)
+                      .toDouble(),
             ),
             itemBuilder: (context, index) {
               if (index < leading) return const SizedBox.shrink();
@@ -115,38 +119,51 @@ class _MiniCalendarState extends State<MiniCalendar> {
               return InkWell(
                 onTap: past ? null : () => widget.onSelect(date),
                 borderRadius: BorderRadius.circular(30),
-                child: Container(
-                  margin: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: selected ? wine : Colors.transparent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppText(
-                        '${date.day}',
-                        style: TextStyle(
-                          color: selected
-                              ? Colors.white
-                              : past
-                              ? Colors.grey
-                              : ink,
-                          fontWeight: selected
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                        ),
+                child: ReadAs(
+                  phrases: [
+                    tr(context, 'Fecha'),
+                    MaterialLocalizations.of(context).formatCompactDate(date),
+                    if (hasControl)
+                      tr(context, 'Control realizado')
+                    else if (selected)
+                      tr(
+                        context,
+                        past ? 'Fecha de control pasada' : 'Programado',
                       ),
-                      if (hasControl)
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: selected ? Colors.white : wine,
-                            shape: BoxShape.circle,
+                  ],
+                  child: Container(
+                    margin: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: selected ? wine : Colors.transparent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AppText(
+                          '${date.day}',
+                          style: TextStyle(
+                            color: selected
+                                ? Colors.white
+                                : past
+                                ? Colors.grey
+                                : ink,
+                            fontWeight: selected
+                                ? FontWeight.w800
+                                : FontWeight.w500,
                           ),
                         ),
-                    ],
+                        if (hasControl)
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: selected ? Colors.white : wine,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               );

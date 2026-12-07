@@ -11,8 +11,10 @@ La aplicación es una versión de desarrollo para pruebas con datos ficticios. L
 - [Estado peruano: teléfonos de emergencia](https://www.gob.pe/547-telefonos-de-emergencia): línea 113 para orientación. La disponibilidad del 106 en Apurímac debe verificarse localmente; por eso no se asigna automáticamente un número de ambulancia.
 - [NHS: calculadora de fecha probable de parto](https://www.nhs.uk/pregnancy/finding-out/due-date-calculator/): estimación desde el primer día de la última menstruación; la fecha debe confirmarse durante el control prenatal.
 - [OMS: señales de alerta durante el embarazo](https://www.who.int/campaigns/world-health-day/2025/key-messages): orientación para buscar atención ante señales de alarma.
+- [MINSA: signos de alarma en el embarazo y el puerperio](https://www.gob.pe/40175) y [claves para la lactancia materna](https://www.gob.pe/25548-claves-para-una-lactancia-materna-exitosa): referencias de las nuevas fichas educativas.
+- [Directorio del Estado peruano, Apurímac](https://www.gob.pe/establecimientosdesalud?sheet=21): nombre, dirección y teléfono publicado como central del hospital regional de Abancay, revisados el 7 de diciembre de 2026. Se muestra como central del hospital y los contactos de emergencia configurados conservan su propia etiqueta.
 
-La fecha probable usa 280 días desde la última menstruación, como aproximación para un ciclo de 28 días; no sustituye la evaluación ni la ecografía. El cuestionario no usa los colores del ejemplo de Figma como clasificación clínica: si se reporta cualquiera de las señales consultadas se muestra una advertencia roja y se pide atención; si no, se muestra una indicación ámbar que recuerda que el cuestionario no descarta complicaciones. Esto requiere validación clínica local.
+La fecha probable usa 280 días desde la última menstruación, como aproximación para un ciclo de 28 días; no sustituye la evaluación ni la ecografía. Si se reporta una de las señales que ya consulta la encuesta, se muestra la orientación de atención inmediata sin esperar las demás preguntas. La encuesta no diagnostica ni descarta complicaciones. El flujo y el contenido en quechua requieren validación clínica y lingüística local.
 
 ## Pendiente antes de uso real
 

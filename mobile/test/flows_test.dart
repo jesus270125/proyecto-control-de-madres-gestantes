@@ -9,6 +9,7 @@ import 'package:control_gestantes/screens/support_screens.dart';
 import 'package:control_gestantes/design.dart';
 import 'package:control_gestantes/language.dart';
 import 'package:control_gestantes/quechua.dart';
+import 'package:control_gestantes/screens/appointment.dart';
 
 class FakeRepository implements LocalRepository, SettingsRepository {
   Profile? profile;
@@ -37,6 +38,58 @@ class FakeRepository implements LocalRepository, SettingsRepository {
 }
 
 void main() {
+  test('la cita distingue una fecha pasada de un control realizado', () {
+    final now = DateTime(2026, 12, 7, 10);
+    final date = DateTime(2026, 12, 6, 8);
+    expect(appointmentStatus(date, [], now), AppointmentStatus.past);
+    expect(
+      appointmentStatus(now.add(const Duration(hours: 1)), [], now),
+      AppointmentStatus.scheduled,
+    );
+    final control = PrenatalControl(
+      date: DateTime(2026, 12, 6),
+      weight: 60,
+      systolic: 110,
+      diastolic: 70,
+      hemoglobin: 12,
+    );
+    expect(appointmentStatus(date, [control], now), AppointmentStatus.recorded);
+  });
+
+  testWidgets('la vista previa comparte únicamente los registros elegidos', (
+    tester,
+  ) async {
+    List<PrenatalControl>? exported;
+    final controls = [
+      for (var day = 1; day < 5; day++)
+        PrenatalControl(
+          date: DateTime(2026, 12, day),
+          weight: 60,
+          systolic: 110,
+          diastolic: 70,
+          hemoglobin: 12,
+        ),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CardSharePreview(
+          controls: controls,
+          onShare: (_, entries) async => exported = entries,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('02/12/2026 – 04/12/2026'), findsOneWidget);
+    await tester.tap(find.text('Compartir PDF'));
+    await tester.pumpAndSettle();
+    expect(exported!.map((entry) => entry.date.day), [4, 3, 2]);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compartir PDF'));
+    await tester.pumpAndSettle();
+    expect(exported!.map((entry) => entry.date.day), [4, 3, 2, 1]);
+  });
+
   testWidgets(
     'Inicio da acceso al plan y la flecha vuelve a la pantalla de origen',
     (tester) async {
@@ -133,6 +186,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(answer);
       await tester.pumpAndSettle();
+      if (i == 2) {
+        expect(
+          find.text('Señal de alarma: busca atención ahora.'),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(find.text('Qué hacer'));
+        await tester.tap(find.text('Qué hacer'));
+        await tester.pumpAndSettle();
+        expect(find.text('Busca atención inmediatamente'), findsOneWidget);
+        await tester.tap(find.byTooltip('Volver'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text(i == 5 ? 'Ver resultado' : 'Siguiente →'));
       await tester.pumpAndSettle();
     }

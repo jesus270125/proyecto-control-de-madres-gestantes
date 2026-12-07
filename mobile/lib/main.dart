@@ -58,13 +58,19 @@ class _GestantesAppState extends State<GestantesApp> {
     ),
     builder: (context, child) => ValueListenableBuilder<double>(
       valueListenable: textScale,
-      builder: (context, scale, _) => AppLanguage(
-        child: MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
-      ),
+      builder: (context, scale, _) {
+        final system = MediaQuery.textScalerOf(context);
+        return AppLanguage(
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: system.scale(16) == 16 && system.scale(24) == 24
+                  ? TextScaler.linear(scale)
+                  : system,
+            ),
+            child: child!,
+          ),
+        );
+      },
     ),
     home: StartScreen(repository: widget.repository),
   );

@@ -11,18 +11,39 @@ class Voice {
   static final _tts = FlutterTts();
   static const _audio = MethodChannel('rimaykullayki/quechua');
   static final active = ValueNotifier<bool>(false);
+  static final paused = ValueNotifier<bool>(false);
+  static List<(String, String?)> _queue = [];
+  static int _position = 0;
   static int _request = 0;
+  static Future<void> _stopping = Future.value();
 
-  static Future<void> stop() async {
-    _request++;
-    active.value = false;
+  static Future<void> _stopEngines() => _stopping = _stopping.then((_) async {
     try {
       await _tts.stop();
     } catch (_) {}
     try {
       await _audio.invokeMethod<void>('stop');
     } catch (_) {}
+  });
+
+  static Future<void> stop() {
+    _request++;
+    active.value = false;
+    paused.value = false;
+    _queue = [];
+    _position = 0;
+    return _stopEngines();
   }
+
+  static Future<void> pause() {
+    if (!active.value) return Future.value();
+    _request++;
+    active.value = false;
+    paused.value = true;
+    return _stopEngines();
+  }
+
+  static Future<void> resume(BuildContext context) => _play(context, _stopping);
 
   static Future<void> speak(BuildContext context, String text) =>
       read(context, [tr(context, text)]);
@@ -34,26 +55,36 @@ class Voice {
     BuildContext context,
     List<String> phrases, {
     bool? quechuaOverride,
-  }) async {
+  }) {
     final local = quechuaOverride ?? inQuechua(context);
     final stopping = stop();
-    final request = _request;
-    await stopping;
-    if (request != _request) return;
+    final speech = local ? phrases.expand(quechuaSpeechParts) : phrases;
+    _queue = [
+      for (final phrase in speech)
+        if (phrase.trim().isNotEmpty)
+          (phrase, local ? quechuaAudioKey(phrase) : null),
+    ];
+    return _play(context, stopping);
+  }
+
+  static Future<void> _play(BuildContext context, Future<void> stopping) async {
+    if (_queue.isEmpty) return;
+    final request = ++_request;
+    paused.value = false;
     active.value = true;
+    await stopping;
+    if (request != _request || !context.mounted) return;
     try {
       var ttsReady = false;
-      final speech = local ? phrases.expand(quechuaSpeechParts) : phrases;
-      for (final phrase in speech) {
-        if (request != _request) break;
-        final clip = local ? quechuaAudioKey(phrase) : null;
+      while (_position < _queue.length && request == _request) {
+        final (phrase, clip) = _queue[_position];
         if (clip != null) {
           final finished = await _audio.invokeMethod<bool>('play', {
             'id': clip,
             'volume': voiceVolume.value,
           });
           if (finished == false) break;
-        } else if (phrase.trim().isNotEmpty) {
+        } else {
           if (!ttsReady) {
             await _tts.awaitSpeakCompletion(true);
             await _tts.setLanguage('es-PE');
@@ -64,6 +95,7 @@ class Voice {
           if (request != _request) break;
           await _tts.speak(phrase);
         }
+        if (request == _request) _position++;
       }
     } catch (_) {
       if (context.mounted && request == _request) {
@@ -75,6 +107,19 @@ class Voice {
       if (request == _request) active.value = false;
     }
   }
+}
+
+class ReadAs extends StatelessWidget {
+  const ReadAs({super.key, required this.phrases, required this.child});
+  final List<String> phrases;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: phrases.join('. '),
+    excludeSemantics: true,
+    child: child,
+  );
 }
 
 class StopReadingOnNavigation extends NavigatorObserver {
@@ -118,6 +163,10 @@ class _ReadingScaffoldState extends State<ReadingScaffold> {
       final element = stack.removeLast();
       final child = element.widget;
       if (child is Offstage && child.offstage) continue;
+      if (child is ReadAs) {
+        yield* child.phrases;
+        continue;
+      }
       if (child is Text) {
         final text = child.data ?? child.textSpan?.toPlainText() ?? '';
         if (text.trim().isNotEmpty) yield text;
@@ -139,10 +188,6 @@ class _ReadingScaffoldState extends State<ReadingScaffold> {
   }
 
   void read() {
-    if (Voice.active.value) {
-      Voice.stop();
-      return;
-    }
     Voice.read(context, [
       ..._contents(_body.currentContext),
       ..._contents(_navigation.currentContext),

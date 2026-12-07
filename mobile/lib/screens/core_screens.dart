@@ -4,6 +4,7 @@ import '../data/local_repository.dart';
 import '../design.dart';
 import '../language.dart';
 import '../localized_pickers.dart';
+import 'appointment.dart';
 import 'prenatal_screens.dart';
 import 'education_screens.dart';
 import 'support_screens.dart';
@@ -548,46 +549,37 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ),
         const SizedBox(height: 16),
-        FutureBuilder<String?>(
+        FutureBuilder<(DateTime?, List<PrenatalControl>)>(
           future: profileNextControl(),
-          builder: (context, snapshot) {
-            final next = snapshot.data == null
-                ? null
-                : DateTime.tryParse(snapshot.data!);
-            final text = next == null
-                ? 'Agrega tu próxima cita'
-                : '${dateLabel(next)} · ${TimeOfDay.fromDateTime(next).format(context)}';
-            return RoundedCard(
-              onTap: () => selectTab(1),
-              child: Row(
-                children: [
-                  art('43c29', size: 32),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AppText(
-                          'Próximo control prenatal:',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        AppText(
-                          text,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          builder: (context, snapshot) => AppointmentCard(
+            date: snapshot.data?.$1,
+            controls: snapshot.data?.$2 ?? const [],
+            failed: snapshot.hasError,
+            onOpen: () => selectTab(1),
+          ),
+        ),
+        const SizedBox(height: 8),
+        PrimaryButton(
+          'Mi plan de parto',
+          secondary: true,
+          icon: art('3f54b', size: 24),
+          onPressed: () => push(BirthPlanScreen(repository: widget.repository)),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: homeTile('a2b80', 'Señales de alarma', () => selectTab(2)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: homeTile(
+                '6d486',
+                'Contactos de apoyo',
+                () => push(SupportScreen(repository: widget.repository)),
               ),
-            );
-          },
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         const AppText(
@@ -655,28 +647,6 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: homeTile('a2b80', 'Señales de alerta', () => selectTab(2)),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: homeTile(
-                '6d486',
-                'Pedir ayuda',
-                () => push(SupportScreen(repository: widget.repository)),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        PrimaryButton(
-          'Mi plan de parto',
-          secondary: true,
-          icon: art('3f54b', size: 24),
-          onPressed: () => push(BirthPlanScreen(repository: widget.repository)),
-        ),
         const SizedBox(height: 12),
         TextButton(
           onPressed: () async {
@@ -717,10 +687,14 @@ class _HomeShellState extends State<HomeShell> {
       ),
     ),
   );
-  Future<String?> profileNextControl() async {
+  Future<(DateTime?, List<PrenatalControl>)> profileNextControl() async {
     final repo = widget.repository;
-    return repo is SettingsRepository
-        ? (repo as SettingsRepository).getSetting('next_control')
+    final raw = repo is SettingsRepository
+        ? await (repo as SettingsRepository).getSetting('next_control')
         : null;
+    return (
+      raw == null ? null : DateTime.tryParse(raw),
+      await repo.getControls(),
+    );
   }
 }

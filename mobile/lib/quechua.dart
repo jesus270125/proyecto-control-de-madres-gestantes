@@ -166,6 +166,46 @@ const _numbers = {
 };
 
 const _catalog = r'''
+Pausar lectura|Uyariyta suyaykachiy
+Continuar lectura|Uyariyta qatichiy
+Repetir lectura|Kutichispa uyariy
+Fecha de control pasada|Qhawachikuypa p’unchawninña pasarun
+Control realizado|Qhawachikuyniyki rurasqaña
+Programado|P’unchaw akllasqa
+No se pudo cargar la cita.|Qhawachikuyta rikuchiyta manam atikurqanchu.
+Cita guardada en Wawayki.|Qhawachikuy p’unchaw Wawaykipi waqaychasqaña.
+Elegir fecha|P’unchawta akllay
+Reprogramar cita|Qhawachikuy p’unchawta tikray
+Elige una fecha más cercana.|Aswan qaylla p’unchawta akllay.
+Para recibir un recordatorio, guarda el evento y activa el aviso en tu calendario.|Yuyarichisunaykipaq, qhawachikuy p’unchawta waqaychay, telefonoykipa p’unchaw yupayninpi yuyarichinata hap’ichiy.
+Acude al establecimiento de salud más cercano.|Aswan qaylla hampina wasiman riy.
+Hospital Regional Guillermo Díaz de la Vega|Guillermo Díaz de la Vega hatun hampina wasi
+Av. Daniel Alcides Carrión s/n, Abancay|Daniel Alcides Carrión hatun ñanpi, Abancay llaqtapi
+Llamar a la central|Hampina wasipa centralninta waqyay
+Central|Central
+Ver fuente oficial|Ofisial willakuyta qhaway
+No se pudo abrir la fuente.|Ofisial willakuyta kichayta manam atikurqanchu.
+Ver dónde acudir|Mayman rinaykita qhaway
+Pendiente|Manaraq hunt’achisqachu
+Completado|Hunt’achisqaña
+Completa tu plan con tu obstetra y la persona que te acompaña.|Wachakuyniyki wakichisqata wachachiqniykiwan, kuska riqniykiwan hunt’achiy.
+Transporte alternativo|Huk awtu rinaykipaq
+Si falla mi primera opción|Ñawpaq akllasqay mana kaptin
+Tus datos y tu privacidad|Kikinpa waqaychasqa willakuyniykikuna
+Tus datos se guardan cifrados en este teléfono. Si descargas o compartes el carné, el PDF puede quedar fuera de Wawayki.|Willakuyniykikuna kay telefonopi hark’aspa waqaychasqa. Qhawachikuy qillqata tiraspa utaq rakispa, PDF Wawaykimanta hawaqpi qhipanman.
+Revisar antes de compartir|Manaraq rakichkaspa qhawariy
+El PDF incluye las fechas y las mediciones que ves aquí.|PDF qillqapi kay p’unchawkuna, tupusqa yupaykunapas kachkan.
+Incluir todos los controles|Llapan qhawachikuykunata yapay
+Si está desactivado, se incluyen los tres más recientes.|Mana hap’ichisqa kaptin, qhipa kimsa qhawachikuykunallam kanqa.
+Periodo|Pacha
+Compartir PDF|PDF qillqata rakiy
+Preparación para el parto|Wachakuyta wakichiy
+Lactancia|Wawata ñuñuchiy
+Cuidados después del parto|Wachakuspa qhipaman qhawarikuy
+Prepara tu plan con tu obstetra. Guarda cómo llegar, quién te acompaña y qué documentos llevar.|Wachachiqniykiwan wachakuyniykita wakichiy. Imayna rinaykita, pi kuska risqanta, ima qillqakuna apanaykita waqaychay.
+Pide apoyo para iniciar la lactancia y para revisar el agarre de tu bebé. El MINSA recomienda leche materna exclusiva los primeros seis meses.|Wawaykita ñuñuchiyta qallarinaykipaq, allin hap’isqanta qhawarinaykipaq yanapachikuy. MINSA nisqanman hina ñawpaq suqta killa mamapa ñuñunllata quy.
+Antes del alta, acuerda tu próximo control. Conoce las señales de alarma después del parto y dónde pedir ayuda.|Hampina wasimanta manaraq lluqsichkaspa, qatiq qhawachikuyniykita rimariy. Wachakuspa qhipaman manchay rikch’aykunata, maypi yanapachikunata riqsiy.
+Fuente: Ministerio de Salud del Perú.|Maymanta: Piruw suyupa Ministerio de Salud nisqan.
 Bienvenida|Allin hamusqayki
 Elige tu idioma|Simiykita akllay
 Runasimi (quechua)|Runasimi

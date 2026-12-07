@@ -85,9 +85,26 @@ void main() {
       '23-ayuda': () => HelpScreen(repository: repo),
     };
     final problems = <String>[];
-    for (final language in ['es', 'qve']) {
+    for (final (language, scale) in [
+      ('es', 1.0),
+      ('qve', 1.0),
+      ('es', 2.0),
+      ('qve', 2.0),
+    ]) {
       useQuechua.value = language == 'qve';
       for (final entry in screens.entries) {
+        if (scale > 1 &&
+            !const {
+              '03-inicio',
+              '04-controles',
+              '06-carne',
+              '07-encuesta',
+              '08-resultados',
+              '10-alarma',
+              '18-plan',
+            }.contains(entry.key)) {
+          continue;
+        }
         final frame = GlobalKey();
         await tester.pumpWidget(
           RepaintBoundary(
@@ -98,7 +115,13 @@ void main() {
               locale: base.locale,
               supportedLocales: base.supportedLocales,
               localizationsDelegates: base.localizationsDelegates,
-              builder: (context, child) => AppLanguage(child: child!),
+              builder: (context, child) => AppLanguage(
+                child: MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+              ),
               home: entry.value(),
             ),
           ),
@@ -106,10 +129,12 @@ void main() {
         await tester.pumpAndSettle();
         final exception = tester.takeException();
         if (exception != null) {
-          problems.add('$language / ${entry.key}: $exception');
+          problems.add('$language / escala $scale / ${entry.key}: $exception');
           continue;
         }
-        if (language == 'es' && const bool.fromEnvironment('EXPORT_LAYOUT')) {
+        if (language == 'es' &&
+            scale == 1 &&
+            const bool.fromEnvironment('EXPORT_LAYOUT')) {
           final boundary =
               frame.currentContext!.findRenderObject() as RenderRepaintBoundary;
           await tester.runAsync(() async {

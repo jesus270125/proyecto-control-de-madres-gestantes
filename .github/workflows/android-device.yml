@@ -1,7 +1,7 @@
 name: Prueba Android en emulador
 on:
   push:
-    branches: [desarrollo-figma]
+    branches: [desarrollo-figma, codex/wawayki-0.3]
   workflow_dispatch:
 permissions:
   contents: read

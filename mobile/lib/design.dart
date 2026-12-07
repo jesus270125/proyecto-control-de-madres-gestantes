@@ -10,6 +10,7 @@ const ink = Color(0xFF5E142B);
 const rose = Color(0xFFF4E4E9);
 const cream = Color(0xFFF7ECCD);
 const background = Color(0xFFFFF9F7);
+const urgentRed = Color(0xFFB9252D);
 final textScale = ValueNotifier<double>(1);
 final navigationTab = ValueNotifier<int>(0);
 
@@ -49,15 +50,47 @@ class BrandBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     ),
     actions: [
-      ValueListenableBuilder<bool>(
-        valueListenable: Voice.active,
-        builder: (context, active, _) => IconButton(
-          onPressed: () => ReadingScaffold.read(context),
-          tooltip: tr(context, active ? 'Detener lectura' : 'Leer pantalla'),
-          icon: active
-              ? const Icon(Icons.stop_circle_outlined)
-              : art('ea311', size: 27),
-        ),
+      ListenableBuilder(
+        listenable: Listenable.merge([Voice.active, Voice.paused]),
+        builder: (context, _) {
+          final playing = Voice.active.value;
+          final paused = Voice.paused.value;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (playing || paused)
+                IconButton(
+                  tooltip: tr(context, 'Repetir lectura'),
+                  onPressed: () => ReadingScaffold.read(context),
+                  icon: const Icon(Icons.replay),
+                ),
+              IconButton(
+                tooltip: tr(
+                  context,
+                  playing
+                      ? 'Pausar lectura'
+                      : paused
+                      ? 'Continuar lectura'
+                      : 'Leer pantalla',
+                ),
+                onPressed: () {
+                  if (playing) {
+                    Voice.pause();
+                  } else if (paused) {
+                    Voice.resume(context);
+                  } else {
+                    ReadingScaffold.read(context);
+                  }
+                },
+                icon: playing
+                    ? const Icon(Icons.pause)
+                    : paused
+                    ? const Icon(Icons.play_arrow)
+                    : art('ea311', size: 27),
+              ),
+            ],
+          );
+        },
       ),
     ],
     bottom: PreferredSize(
@@ -128,12 +161,14 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    height: 56,
     child: FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: color ?? (secondary ? rose : wine),
         foregroundColor: secondary ? ink : Colors.white,
+        minimumSize: const Size(0, 56),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        tapTargetSize: MaterialTapTargetSize.padded,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       child: Row(
@@ -213,7 +248,12 @@ class FigNavigation extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 72,
+            height:
+                72.0 +
+                (MediaQuery.textScalerOf(context).scale(12) - 12)
+                        .clamp(0, 24)
+                        .toDouble() *
+                    3,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(
@@ -239,7 +279,7 @@ class FigNavigation extends StatelessWidget {
                                 AppText(
                                   items[index].$1,
                                   textAlign: TextAlign.center,
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 12,

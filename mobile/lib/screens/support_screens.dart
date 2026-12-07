@@ -45,8 +45,104 @@ Future<void> dialSetting(
   }
 }
 
+class ContactShortcut extends StatelessWidget {
+  const ContactShortcut({
+    super.key,
+    required this.repository,
+    required this.keyName,
+    required this.callLabel,
+    this.color,
+  });
+  final LocalRepository repository;
+  final String keyName;
+  final String callLabel;
+  final Color? color;
+
+  Future<String?> _number() async => repository is SettingsRepository
+      ? (repository as SettingsRepository).getSetting(keyName)
+      : null;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _number(),
+    builder: (context, snapshot) {
+      final number = snapshot.data?.trim() ?? '';
+      final callable = number.isNotEmpty;
+      return PrimaryButton(
+        callable ? callLabel : 'Ver dónde acudir',
+        icon: Icon(callable ? Icons.call_outlined : Icons.place_outlined),
+        color: color,
+        onPressed: callable
+            ? () => dial(context, number)
+            : () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SupportScreen(
+                    repository: repository,
+                    showHospitalFirst: true,
+                  ),
+                ),
+              ),
+      );
+    },
+  );
+}
+
+const _abancayHospitalPhone = '083321108';
+const _abancayHospitalDirectory =
+    'https://www.gob.pe/establecimientosdesalud?sheet=21';
+
+class AbancayHospitalCard extends StatelessWidget {
+  const AbancayHospitalCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => RoundedCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppText(
+          'Hospital Regional Guillermo Díaz de la Vega',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 4),
+        const AppText('Av. Daniel Alcides Carrión s/n, Abancay'),
+        const SizedBox(height: 8),
+        PrimaryButton(
+          'Llamar a la central',
+          secondary: true,
+          icon: const Icon(Icons.call_outlined),
+          onPressed: () => dial(context, _abancayHospitalPhone),
+        ),
+        const SizedBox(height: 4),
+        ReadAs(
+          phrases: [tr(context, 'Central'), _abancayHospitalPhone],
+          child: AppText('${tr(context, 'Central')}: (083) 321108'),
+        ),
+        TextButton(
+          onPressed: () async {
+            if (!await launchUrl(
+                  Uri.parse(_abancayHospitalDirectory),
+                  mode: LaunchMode.externalApplication,
+                ) &&
+                context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: AppText('No se pudo abrir la fuente.')),
+              );
+            }
+          },
+          child: const AppText('Ver fuente oficial'),
+        ),
+      ],
+    ),
+  );
+}
+
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key, required this.repository});
+  const SupportScreen({
+    super.key,
+    required this.repository,
+    this.showHospitalFirst = false,
+  });
+  final bool showHospitalFirst;
   final LocalRepository repository;
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -117,6 +213,10 @@ class _SupportScreenState extends State<SupportScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           const SectionTitle('Red de apoyo'),
+          if (widget.showHospitalFirst) ...[
+            const SizedBox(height: 16),
+            const AbancayHospitalCard(),
+          ],
           const SizedBox(height: 16),
           contact(
             '88e91',
@@ -148,6 +248,8 @@ class _SupportScreenState extends State<SupportScreen> {
           const AppText(
             'Verifica los números con tu establecimiento de salud. Llamar necesita cobertura telefónica.',
           ),
+          const SizedBox(height: 16),
+          if (!widget.showHospitalFirst) const AbancayHospitalCard(),
           const SizedBox(height: 16),
           PrimaryButton(
             'Mi plan de parto →',
@@ -251,6 +353,7 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
       'transport',
       'driver',
       'driver_phone',
+      'alternative_transport',
       'companion',
       'companion_phone',
       'backup',
@@ -461,6 +564,13 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
                                   dial(context, value('driver_phone')),
                             ),
                           ]),
+                          const SizedBox(height: 12),
+                          detailCard('21d49', 'Transporte alternativo', [
+                            field(
+                              'alternative_transport',
+                              'Si falla mi primera opción',
+                            ),
+                          ]),
                         ],
                         if (kind == 2) ...[
                           companionCard(
@@ -625,8 +735,8 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
     padding: const EdgeInsets.only(bottom: 16),
     child: RoundedCard(
       onTap: () => openDetail(detail),
-      child: SizedBox(
-        height: 72,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
         child: Row(
           children: [
             CircleAvatar(
@@ -647,10 +757,26 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
                     ),
                   ),
                   AppText(
+                    value(field).isEmpty ? 'Pendiente' : 'Completado',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                  AppText(
                     value(field).isEmpty ? 'Toca para completar' : value(field),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (detail == 1 &&
+                      value('alternative_transport').isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    const AppText(
+                      'Transporte alternativo',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    AppText(value('alternative_transport')),
+                  ],
                 ],
               ),
             ),
@@ -676,9 +802,15 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
                     children: [
                       const SectionTitle('Plan de parto y emergencia'),
                       const SizedBox(height: 16),
+                      const AppText(
+                        'Completa tu plan con tu obstetra y la persona que te acompaña.',
+                      ),
+                      const SizedBox(height: 12),
                       planLink('3f54b', 'Dónde atenderme', 'place', 0),
                       planLink('0980b', 'Cómo trasladarme', 'transport', 1),
                       planLink('7221a', 'Quién me acompaña', 'companion', 2),
+                      const AbancayHospitalCard(),
+                      const SizedBox(height: 12),
                       RoundedCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -718,7 +850,7 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
                   padding: const EdgeInsets.all(16),
                   child: PrimaryButton(
                     'Emergencia',
-                    color: const Color(0xFFE53935),
+                    color: urgentRed,
                     icon: const Icon(Icons.phone_in_talk_outlined),
                     onPressed: () => callSaved('emergency_phone'),
                   ),
@@ -848,8 +980,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const RoundedCard(
           child: ListTile(
             contentPadding: EdgeInsets.zero,
-            title: AppText('Modo sin conexión'),
-            subtitle: AppText('Tus datos se guardan en este dispositivo.'),
+            title: AppText('Tus datos y tu privacidad'),
+            subtitle: AppText(
+              'Tus datos se guardan cifrados en este teléfono. Si descargas o compartes el carné, el PDF puede quedar fuera de Wawayki.',
+            ),
             trailing: Icon(Icons.offline_bolt_outlined, color: wine),
           ),
         ),
