@@ -253,7 +253,7 @@ class FigNavigation extends StatelessWidget {
                 (MediaQuery.textScalerOf(context).scale(12) - 12)
                         .clamp(0, 24)
                         .toDouble() *
-                    3,
+                    4,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(

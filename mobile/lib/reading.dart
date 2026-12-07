@@ -17,14 +17,20 @@ class Voice {
   static int _request = 0;
   static Future<void> _stopping = Future.value();
 
-  static Future<void> _stopEngines() => _stopping = _stopping.then((_) async {
+  static Future<void> _stopTts() async {
     try {
       await _tts.stop();
     } catch (_) {}
+  }
+
+  static Future<void> _stopClips() async {
     try {
       await _audio.invokeMethod<void>('stop');
     } catch (_) {}
-  });
+  }
+
+  static Future<void> _stopEngines() =>
+      _stopping = Future.wait<void>([_stopTts(), _stopClips()]).then((_) {});
 
   static Future<void> stop() {
     _request++;
