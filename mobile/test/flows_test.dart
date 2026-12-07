@@ -38,6 +38,64 @@ class FakeRepository implements LocalRepository, SettingsRepository {
 }
 
 void main() {
+  testWidgets('el tamaño de letra cambia, se combina con Android y se guarda', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(() => textScale.value = 1);
+    final repo = FakeRepository()
+      ..profile = const Profile(
+        name: 'María',
+        community: 'Abancay',
+        registrant: 'Yo',
+        age: 26,
+      );
+    Future<void> openApp() async {
+      await tester.pumpWidget(GestantesApp(repository: repo));
+      await tester.pumpAndSettle();
+    }
+
+    double renderedSize(String label) {
+      final text = tester.widget<RichText>(
+        find.descendant(of: find.text(label), matching: find.byType(RichText)),
+      );
+      return text.textScaler.scale(text.text.style!.fontSize!);
+    }
+
+    await openApp();
+    final originalHeading = renderedSize('Hola, María');
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    final originalSize = renderedSize('Tamaño de letra');
+    expect(originalSize, closeTo(18 * 1.5, .001));
+
+    await tester.tap(find.byTooltip('Aumentar letra'));
+    await tester.pumpAndSettle();
+    expect(renderedSize('Tamaño de letra'), closeTo(originalSize * 1.1, .001));
+    await tester.tap(find.byTooltip('Reducir letra'));
+    await tester.pumpAndSettle();
+    expect(renderedSize('Tamaño de letra'), closeTo(originalSize, .001));
+
+    final slider = tester.getRect(find.byType(Slider).first);
+    await tester.tapAt(slider.centerRight - const Offset(14, 0));
+    await tester.pumpAndSettle();
+    expect(double.parse(repo.settings['text_scale']!), closeTo(1.3, .001));
+    expect(renderedSize('Tamaño de letra'), closeTo(originalSize * 1.3, .001));
+
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    expect(renderedSize('Hola, María'), closeTo(originalHeading * 1.3, .001));
+    await tester.pumpWidget(const SizedBox.shrink());
+    textScale.value = 1;
+    await openApp();
+    expect(renderedSize('Hola, María'), closeTo(originalHeading * 1.3, .001));
+  });
+
   test('la cita distingue una fecha pasada de un control realizado', () {
     final now = DateTime(2026, 12, 7, 10);
     final date = DateTime(2026, 12, 6, 8);

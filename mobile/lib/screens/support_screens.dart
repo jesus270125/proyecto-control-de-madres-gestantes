@@ -861,7 +861,7 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> {
   );
 }
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.repository,
@@ -869,29 +869,12 @@ class SettingsScreen extends StatefulWidget {
   });
   final LocalRepository repository;
   final bool embedded;
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  double scale = 1;
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  Future<void> load() async {
-    final r = widget.repository;
-    if (r is SettingsRepository) {
-      final v = double.tryParse(
-        await (r as SettingsRepository).getSetting('text_scale') ?? '',
-      );
-      if (v != null && v >= .9 && v <= 1.3 && mounted)
-        setState(() {
-          scale = v;
-          textScale.value = v;
-        });
+  void _saveTextScale(double value) {
+    textScale.value = value;
+    final settings = repository;
+    if (settings is SettingsRepository) {
+      (settings as SettingsRepository).saveSetting('text_scale', '$value');
     }
   }
 
@@ -910,31 +893,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Tamaño de letra',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
-              Row(
-                children: [
-                  const AppText('A-'),
-                  Expanded(
-                    child: Slider(
-                      value: scale,
-                      min: .9,
-                      max: 1.3,
-                      divisions: 4,
-                      onChanged: (v) => setState(() {
-                        scale = v;
-                        textScale.value = v;
-                      }),
-                      onChangeEnd: (v) {
-                        final r = widget.repository;
-                        if (r is SettingsRepository)
-                          (r as SettingsRepository).saveSetting(
-                            'text_scale',
-                            '$v',
-                          );
-                      },
+              ValueListenableBuilder<double>(
+                valueListenable: textScale,
+                builder: (context, scale, _) => Row(
+                  children: [
+                    IconButton.outlined(
+                      tooltip: tr(context, 'Reducir letra'),
+                      icon: const Icon(Icons.remove),
+                      onPressed: scale <= minTextScale
+                          ? null
+                          : () => _saveTextScale(((scale * 10).round() - 1) / 10),
                     ),
-                  ),
-                  const AppText('A+'),
-                ],
+                    Expanded(
+                      child: Slider(
+                        value: scale,
+                        min: minTextScale,
+                        max: maxTextScale,
+                        divisions: 4,
+                        label: '${(scale * 100).round()}%',
+                        semanticFormatterCallback: (value) =>
+                            '${(value * 100).round()}%',
+                        onChanged: (value) => textScale.value = value,
+                        onChangeEnd: _saveTextScale,
+                      ),
+                    ),
+                    IconButton.outlined(
+                      tooltip: tr(context, 'Aumentar letra'),
+                      icon: const Icon(Icons.add),
+                      onPressed: scale >= maxTextScale
+                          ? null
+                          : () => _saveTextScale(((scale * 10).round() + 1) / 10),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -960,7 +951,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         max: 1,
                         onChanged: (v) => voiceVolume.value = v,
                         onChangeEnd: (v) {
-                          final r = widget.repository;
+                          final r = repository;
                           if (r is SettingsRepository)
                             (r as SettingsRepository).saveSetting(
                               'voice_volume',
@@ -1005,7 +996,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       secondary: !inQuechua(context),
                       onPressed: () {
                         Voice.stop();
-                        setLanguage(widget.repository, true);
+                        setLanguage(repository, true);
                       },
                     ),
                   ),
@@ -1016,7 +1007,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       secondary: inQuechua(context),
                       onPressed: () {
                         Voice.stop();
-                        setLanguage(widget.repository, false);
+                        setLanguage(repository, false);
                       },
                     ),
                   ),
@@ -1032,13 +1023,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => HelpScreen(repository: widget.repository),
+              builder: (_) => HelpScreen(repository: repository),
             ),
           ),
         ),
       ],
     );
-    return widget.embedded
+    return embedded
         ? body
         : ReadingScaffold(
             appBar: const BrandBar(),

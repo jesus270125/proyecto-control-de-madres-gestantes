@@ -63,9 +63,7 @@ class _GestantesAppState extends State<GestantesApp> {
         return AppLanguage(
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: system.scale(16) == 16 && system.scale(24) == 24
-                  ? TextScaler.linear(scale)
-                  : system,
+              textScaler: scale == 1 ? system : _AppTextScaler(system, scale),
             ),
             child: child!,
           ),
@@ -74,4 +72,26 @@ class _GestantesAppState extends State<GestantesApp> {
     ),
     home: StartScreen(repository: widget.repository),
   );
+}
+
+class _AppTextScaler extends TextScaler {
+  const _AppTextScaler(this.system, this.multiplier);
+
+  final TextScaler system;
+  final double multiplier;
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * multiplier;
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _AppTextScaler &&
+      other.system == system &&
+      other.multiplier == multiplier;
+
+  @override
+  int get hashCode => Object.hash(system, multiplier);
 }

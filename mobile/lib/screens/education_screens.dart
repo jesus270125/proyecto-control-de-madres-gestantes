@@ -995,38 +995,49 @@ class DangerSignsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                GridView.count(
+                Padding(
                   padding: const EdgeInsets.all(16),
-                  crossAxisCount: 2,
-                  mainAxisExtent: 136 + 75 * (textScale.value - 1),
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    for (final sign in signs)
-                      RoundedCard(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                art(sign.$1, size: 30),
-                                ListenButton(sign.$2),
-                              ],
-                            ),
-                            AppText(
-                              sign.$2,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final largeText =
+                          MediaQuery.textScalerOf(context).scale(14) > 18.2;
+                      final width = largeText
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - 8) / 2;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final sign in signs)
+                            SizedBox(
+                              width: width,
+                              child: RoundedCard(
+                                padding: const EdgeInsets.all(12),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 112),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          art(sign.$1, size: 30),
+                                          ListenButton(sign.$2),
+                                        ],
+                                      ),
+                                      AppText(
+                                        sign.$2,
+                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                  ],
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),

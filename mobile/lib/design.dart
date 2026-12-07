@@ -11,6 +11,8 @@ const rose = Color(0xFFF4E4E9);
 const cream = Color(0xFFF7ECCD);
 const background = Color(0xFFFFF9F7);
 const urgentRed = Color(0xFFB9252D);
+const minTextScale = .9;
+const maxTextScale = 1.3;
 final textScale = ValueNotifier<double>(1);
 final navigationTab = ValueNotifier<int>(0);
 

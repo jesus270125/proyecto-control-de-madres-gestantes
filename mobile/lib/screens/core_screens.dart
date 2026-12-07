@@ -25,11 +25,11 @@ class _StartScreenState extends State<StartScreen> {
   void initState() {
     super.initState();
     _profile = loadProfile();
-    _loadPreferences();
   }
 
   Future<Profile?> loadProfile() async {
     await loadLanguage(widget.repository);
+    await _loadPreferences();
     return widget.repository.getProfile();
   }
 
@@ -44,7 +44,11 @@ class _StartScreenState extends State<StartScreen> {
       final volume = double.tryParse(
         await settings.getSetting('voice_volume') ?? '',
       );
-      if (scale != null && scale >= .9 && scale <= 1.3) textScale.value = scale;
+      if (!mounted) return;
+      textScale.value =
+          scale != null && scale >= minTextScale && scale <= maxTextScale
+          ? scale
+          : 1;
       if (volume != null && volume >= 0 && volume <= 1)
         voiceVolume.value = volume;
     } catch (_) {
